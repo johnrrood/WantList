@@ -52,9 +52,7 @@ app.post('/submit', async (req, res) => {
   const type = req.body.type === 'sell' ? 'sell' : 'buy';
   const customer_number = (req.body.customer_number || 'Guest').trim() || 'Guest';
 
-  if (message.length < 3) {
-    return res.status(400).send('Please enter a longer request.');
-  }
+  if (message.length < 3) return res.status(400).send('Please enter a longer request.');
 
   const requests = loadRequests();
   requests.unshift({
@@ -77,11 +75,10 @@ app.post('/submit', async (req, res) => {
         replyTo: process.env.EMAIL_FROM || 'john@madisonvillegunco.com',
         subject: `New ${type.toUpperCase()} – ${name || customer_number}`,
         text: `Type: ${type}\nName: ${name || '(none)'}\nCustomer: ${customer_number}\n\n${message}`,
-        html: `<h2>New ${type.toUpperCase()} Request</h2><p><b>Name:</b> ${name || '(none)'}<br><b>Customer:</b> ${customer_number}</p><blockquote>${message.replace(/\n/g,'<br>')}</blockquote>`
+        html: `<h2>New ${type.toUpperCase()}</h2><p><b>Name:</b> ${name || '(none)'}<br><b>Customer:</b> ${customer_number}</p><blockquote>${message.replace(/\n/g,'<br>')}</blockquote>`
       });
     } catch (e) { console.error(e); }
   }
-
   res.redirect('/');
 });
 
@@ -111,50 +108,64 @@ app.use(express.static(path.join(__dirname, 'public')));
 function renderBoard(requests) {
   const items = requests.map(r => {
     const d = new Date(r.created_at);
-    const stamp = d.toLocaleDateString() + ' · ' + d.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'});
+    const stamp = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'});
     const badge = r.type === 'sell' 
-      ? '<span class="badge sell">FOR SALE</span>' 
-      : '<span class="badge buy">WANTED</span>';
+      ? '<span class="badge sell">For Sale</span>' 
+      : '<span class="badge buy">Wanted</span>';
     const nameLine = r.name ? `<div class="name">${r.name.replace(/</g,'<')}</div>` : '';
     return `
-      <div class="item ${r.type || 'buy'}">
-        <div class="top">
+      <article class="item ${r.type || 'buy'}">
+        <div class="meta">
           ${badge}
-          <div class="stamp">${stamp}</div>
+          <time>${stamp}</time>
         </div>
         ${nameLine}
         <div class="msg">${r.message.replace(/</g,'<').replace(/\n/g,'<br>')}</div>
-      </div>`;
-  }).join('') || '<p class="empty">No open posts right now.</p>';
+      </article>`;
+  }).join('') || '<p class="empty">Nothing posted yet.</p>';
 
-  return `<!DOCTYPE html><html><head>
-<title>Wanted Board</title>
+  return `<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board · Madisonville Gun Company</title>
 <style>
-body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#111;color:#eee;margin:0;padding:24px}
-.wrap{max-width:680px;margin:0 auto}
-h1{color:#f2d184;text-align:center;font-size:28px;margin-bottom:4px}
-.sub{text-align:center;color:#aaa;margin-bottom:28px;font-size:15px}
-.item{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:14px 16px;margin-bottom:12px}
-.item.buy{border-left:4px solid #4a9eff}
-.item.sell{border-left:4px solid #d7b15b}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.badge{font-size:11px;font-weight:bold;padding:3px 8px;border-radius:4px;letter-spacing:0.5px}
-.badge.buy{background:#1e3a5f;color:#7eb6ff}
-.badge.sell{background:#3d3018;color:#f2d184}
-.stamp{color:#888;font-size:12px}
-.name{color:#f2d184;font-size:14px;margin-bottom:4px}
-.msg{font-size:16px;line-height:1.45}
-.empty{text-align:center;color:#666;padding:20px}
-.post{display:block;width:fit-content;margin:32px auto 0;background:#d7b15b;color:#111;font-weight:bold;padding:12px 24px;border-radius:6px;text-decoration:none}
-.post:hover{background:#e0c070}
-</style></head><body>
+:root { --gold:#d7b15b; --bg:#111; --card:#1a1a1a; --text:#eee; --muted:#888; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px 16px; }
+.wrap { max-width: 640px; margin: 0 auto; }
+header { text-align: center; margin-bottom: 32px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.3px; }
+.sub { color: var(--muted); font-size: 15px; margin: 0; }
+.item { background: var(--card); border: 1px solid #2a2a2a; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.item.buy { border-left: 3px solid #4a9eff; }
+.item.sell { border-left: 3px solid var(--gold); }
+.meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.badge { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; padding: 3px 8px; border-radius: 4px; }
+.badge.buy { background: #1a2f4a; color: #7eb6ff; }
+.badge.sell { background: #3a2e14; color: var(--gold); }
+time { color: var(--muted); font-size: 12px; }
+.name { color: var(--gold); font-size: 14px; margin-bottom: 4px; }
+.msg { font-size: 16px; line-height: 1.5; }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.actions { text-align: center; margin-top: 36px; }
+.post { display: inline-block; background: var(--gold); color: #111; font-weight: 600; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-size: 15px; }
+.post:hover { background: #e0c070; }
+.admin { display: block; text-align: center; margin-top: 24px; font-size: 12px; }
+.admin a { color: #555; text-decoration: none; }
+.admin a:hover { color: #888; }
+</style>
+</head><body>
 <div class="wrap">
-  <h1>BOARD</h1>
-  <p class="sub">Wanted & For Sale</p>
+  <header>
+    <h1>Board</h1>
+    <p class="sub">Wanted & For Sale</p>
+  </header>
   ${items}
-  <a class="post" href="/post">Post</a>
-</div></body></html>`;
+  <div class="actions">
+    <a class="post" href="/post">Post</a>
+  </div>
+  <div class="admin"><a href="/admin">Admin</a></div>
+</div>
+</body></html>`;
 }
 
 function renderAdmin(requests, password) {
@@ -188,7 +199,7 @@ function renderAdmin(requests, password) {
     </tr>`).join('');
   return `<!DOCTYPE html><html><head><title>Admin</title>
 <style>body{font-family:sans-serif;margin:20px;background:#f5f5f5}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #ddd;padding:8px;vertical-align:top}th{background:#222;color:#fff}</style>
-</head><body><h1>Requests</h1><p><a href="/">Board</a></p>
+</head><body><h1>Requests</h1><p><a href="/">← Board</a></p>
 <table><tr><th>Date</th><th>Type</th><th>Name</th><th>Customer</th><th>Message</th><th>Status</th><th>Notes</th></tr>${rows}</table></body></html>`;
 }
 
