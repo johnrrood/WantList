@@ -1,19 +1,35 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Post a Request</title>
+<title>Post</title>
 <style>
-body{font-family:-apple-system,sans-serif;background:#111;color:#eee;max-width:560px;margin:40px auto;padding:20px}
-textarea{width:100%;min-height:120px;padding:12px;font-size:16px;border-radius:6px;border:1px solid #444;background:#1a1a1a;color:#eee;box-sizing:border-box}
-button{background:#d7b15b;color:#111;border:0;padding:12px 22px;font-weight:bold;border-radius:6px;margin-top:10px;cursor:pointer}
+body{font-family:-apple-system,sans-serif;background:#111;color:#eee;max-width:520px;margin:40px auto;padding:20px}
+label{display:block;margin:14px 0 6px;font-size:14px;color:#ccc}
+input[type=text],textarea{width:100%;padding:10px;font-size:16px;border-radius:6px;border:1px solid #444;background:#1a1a1a;color:#eee;box-sizing:border-box}
+textarea{min-height:110px}
+.types{display:flex;gap:16px;margin:8px 0 16px}
+.types label{margin:0;color:#eee;font-size:15px}
+button{background:#d7b15b;color:#111;border:0;padding:12px 22px;font-weight:bold;border-radius:6px;cursor:pointer;margin-top:8px}
 a{color:#f2d184}
 </style></head>
 <body>
-<h1>Post a Request</h1>
+<h1>Post</h1>
 <p><a href="/">← Back to board</a></p>
 <form action="/submit" method="POST">
-<input type="hidden" name="customer_number" id="c">
-<textarea name="message" required placeholder="What are you looking for?"></textarea>
-<button>Submit Request</button>
+  <input type="hidden" name="customer_number" id="c">
+
+  <label>Your name (optional)</label>
+  <input type="text" name="name" placeholder="First name">
+
+  <label>I am…</label>
+  <div class="types">
+    <label><input type="radio" name="type" value="buy" checked> Looking to buy</label>
+    <label><input type="radio" name="type" value="sell"> Have something to sell</label>
+  </div>
+
+  <label>Details</label>
+  <textarea name="message" required placeholder="What are you looking for or offering?"></textarea>
+
+  <button>Submit</button>
 </form>
 <script>document.getElementById('c').value=new URLSearchParams(location.search).get('customer')||'';</script>
 </body></html>
