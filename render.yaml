@@ -7,15 +7,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "18"
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
+      - key: SENDGRID_API_KEY
         sync: false
       - key: EMAIL_FROM
-        sync: false
+        value: john@madisonvillegunco.com
       - key: EMAIL_TO
-        sync: false
+        value: john@madisonvillegunco.com
