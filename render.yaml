@@ -5,8 +5,8 @@ services:
     buildCommand: npm install
     startCommand: npm start
     envVars:
-      - key: NODE_ENV
-        value: production
+      - key: NODE_VERSION
+        value: "18"
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
@@ -18,6 +18,4 @@ services:
       - key: EMAIL_FROM
         sync: false
       - key: EMAIL_TO
-        sync: false
-      - key: ADMIN_PASSWORD
         sync: false

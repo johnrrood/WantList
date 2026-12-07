@@ -39,21 +39,19 @@
 </head>
 <body>
   <h1>Looking for something?</h1>
-  <p>Tell us what you’re after. We’ll match it if we can and get back to you.</p>
+  <p>Tell us what you’re after. We’ll match it if we can.</p>
 
   <form action="/submit" method="POST">
     <input type="hidden" name="customer_number" id="customer_number" value="">
-    <textarea name="message" placeholder="Example: Looking for an 810 Shotgun with wooden stock, or a 10/22 with Butler Creek stock…" required></textarea>
+    <textarea name="message" placeholder="Example: Looking for an 810 Shotgun with wooden stock…" required></textarea>
     <button type="submit">Submit Request</button>
   </form>
 
   <p class="note">After submitting you’ll be asked to call the store or stop by so we can follow up.</p>
 
   <script>
-    // Grab customer number from query string
     const params = new URLSearchParams(window.location.search);
-    const customer = params.get('customer') || '';
-    document.getElementById('customer_number').value = customer;
+    document.getElementById('customer_number').value = params.get('customer') || '';
   </script>
 </body>
 </html>
