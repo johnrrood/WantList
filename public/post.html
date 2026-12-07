@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post a Wanted Item</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background:#111; color:#eee; max-width:600px; margin:40px auto; padding:20px; }
+    textarea { width:100%; min-height:140px; padding:12px; font-size:16px; border-radius:6px; border:1px solid #444; background:#1a1a1a; color:#eee; box-sizing:border-box; }
+    button { background:#d7b15b; color:#111; border:none; padding:12px 24px; font-weight:bold; border-radius:6px; cursor:pointer; margin-top:12px; }
+    a { color:#f2d184; }
+  </style>
+</head>
+<body>
+  <h1>Post a Wanted Item</h1>
+  <p><a href="/">← Back to board</a></p>
+  <form action="/submit" method="POST">
+    <input type="hidden" name="customer_number" id="customer_number">
+    <textarea name="message" placeholder="What are you looking for?" required></textarea>
+    <button type="submit">Submit Request</button>
+  </form>
+  <script>
+    document.getElementById('customer_number').value = new URLSearchParams(location.search).get('customer') || '';
+  </script>
+</body>
+</html>

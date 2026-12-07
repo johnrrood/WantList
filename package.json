@@ -1,7 +1,7 @@
 {
   "name": "madgunco-wanted-board",
   "version": "1.0.0",
-  "description": "Simple wanted-item request board for Madisonville Gun Company",
+  "description": "Wanted-item request board for Madisonville Gun Company",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
