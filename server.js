@@ -32,13 +32,11 @@ function saveRequests(data) {
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// API first
 app.get('/api/open', (req, res) => {
   const open = loadRequests().filter(r => r.status === 'open');
   res.json(open.map(r => ({ message: r.message, created_at: r.created_at })));
 });
 
-// Public board
 app.get('/', (req, res) => {
   const open = loadRequests().filter(r => r.status === 'open');
   res.send(renderBoard(open));
@@ -49,14 +47,18 @@ app.get('/post', (req, res) => {
 });
 
 app.post('/submit', async (req, res) => {
-  const { customer_number, message } = req.body;
-  if (!customer_number || !message || message.trim().length < 3) return res.status(400).send('Invalid');
+  const message = (req.body.message || '').trim();
+  const customer_number = (req.body.customer_number || 'Guest').trim() || 'Guest';
+
+  if (message.length < 3) {
+    return res.status(400).send('Please enter a longer request.');
+  }
 
   const requests = loadRequests();
   requests.unshift({
     id: Date.now().toString(),
-    customer_number: customer_number.trim(),
-    message: message.trim(),
+    customer_number,
+    message,
     status: 'open',
     notes: '',
     created_at: new Date().toISOString()
@@ -69,17 +71,14 @@ app.post('/submit', async (req, res) => {
         to: process.env.EMAIL_TO || 'john@madisonvillegunco.com',
         from: { email: process.env.EMAIL_FROM || 'john@madisonvillegunco.com', name: process.env.EMAIL_FROM_NAME || 'Madisonville Gun Company & Rood Range' },
         replyTo: process.env.EMAIL_FROM || 'john@madisonvillegunco.com',
-        subject: `New Wanted Request – Customer #${customer_number}`,
-        text: `Customer: ${customer_number}\n\n${message.trim()}`,
-        html: `<h2>New Wanted Request</h2><p><b>Customer:</b> ${customer_number}</p><blockquote>${message.trim().replace(/\n/g,'<br>')}</blockquote>`
+        subject: `New Wanted Request – ${customer_number}`,
+        text: `Customer: ${customer_number}\n\n${message}`,
+        html: `<h2>New Wanted Request</h2><p><b>Customer:</b> ${customer_number}</p><blockquote>${message.replace(/\n/g,'<br>')}</blockquote>`
       });
     } catch (e) { console.error(e); }
   }
-  res.redirect('/thanks');
-});
 
-app.get('/thanks', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'thanks.html'));
+  res.redirect('/');
 });
 
 function checkAuth(req, res, next) {
@@ -103,35 +102,39 @@ app.post('/admin/update', checkAuth, (req, res) => {
   res.redirect('/admin?password=' + encodeURIComponent(req.body.password));
 });
 
-// Static last so it doesn't override routes
 app.use(express.static(path.join(__dirname, 'public')));
 
 function renderBoard(requests) {
-  const cards = requests.map(r => `
-    <div class="card">
-      <div class="date">${new Date(r.created_at).toLocaleDateString()}</div>
-      <div class="msg">${r.message.replace(/</g,'<').replace(/\n/g,'<br>')}</div>
-    </div>`).join('') || '<p class="empty">No open requests right now.</p>';
+  const items = requests.map(r => {
+    const d = new Date(r.created_at);
+    const stamp = d.toLocaleDateString() + ' · ' + d.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'});
+    return `
+      <div class="item">
+        <div class="stamp">${stamp}</div>
+        <div class="msg">${r.message.replace(/</g,'<').replace(/\n/g,'<br>')}</div>
+      </div>`;
+  }).join('') || '<p class="empty">No open requests right now.</p>';
 
   return `<!DOCTYPE html><html><head>
 <title>Wanted Board</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{font-family:-apple-system,sans-serif;background:#111;color:#eee;margin:0;padding:20px}
-.wrap{max-width:720px;margin:0 auto}
-h1{color:#f2d184;text-align:center}
-.sub{text-align:center;color:#aaa;margin-bottom:24px}
-.card{background:#1a1a1a;border:1px solid #d7b15b;border-radius:8px;padding:14px;margin-bottom:10px}
-.date{color:#888;font-size:12px}
-.msg{font-size:16px;margin-top:4px}
-.empty{text-align:center;color:#666}
-.post{display:block;width:fit-content;margin:24px auto;background:#d7b15b;color:#111;font-weight:bold;padding:12px 20px;border-radius:6px;text-decoration:none}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#111;color:#eee;margin:0;padding:24px}
+.wrap{max-width:680px;margin:0 auto}
+h1{color:#f2d184;text-align:center;font-size:28px;margin-bottom:4px}
+.sub{text-align:center;color:#aaa;margin-bottom:28px;font-size:15px}
+.item{background:#1a1a1a;border:1px solid #333;border-left:4px solid #d7b15b;border-radius:6px;padding:14px 16px;margin-bottom:10px}
+.stamp{color:#888;font-size:12px;margin-bottom:6px}
+.msg{font-size:16px;line-height:1.45}
+.empty{text-align:center;color:#666;padding:20px}
+.post{display:block;width:fit-content;margin:32px auto 0;background:#d7b15b;color:#111;font-weight:bold;padding:12px 24px;border-radius:6px;text-decoration:none}
+.post:hover{background:#e0c070}
 </style></head><body>
 <div class="wrap">
-<h1>WANTED BOARD</h1>
-<p class="sub">Open requests. Call or stop by if you can help.</p>
-${cards}
-<a class="post" href="/post">Post a Wanted Item</a>
+  <h1>WANTED</h1>
+  <p class="sub">Open requests from customers</p>
+  ${items}
+  <a class="post" href="/post">Post a Request</a>
 </div></body></html>`;
 }
 
@@ -163,7 +166,7 @@ function renderAdmin(requests, password) {
       </td>
     </tr>`).join('');
   return `<!DOCTYPE html><html><head><title>Admin</title>
-<style>body{font-family:sans-serif;margin:20px}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #ccc;padding:8px}th{background:#222;color:#fff}</style>
+<style>body{font-family:sans-serif;margin:20px;background:#f5f5f5}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #ddd;padding:8px}th{background:#222;color:#fff}</style>
 </head><body><h1>Requests</h1><p><a href="/">Board</a></p>
 <table><tr><th>Date</th><th>Customer</th><th>Request</th><th>Status</th><th>Notes</th></tr>${rows}</table></body></html>`;
 }
