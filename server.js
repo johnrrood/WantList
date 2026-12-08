@@ -81,8 +81,11 @@ app.post('/submit', async (req, res) => {
     } catch (e) { console.error(e); }
   }
 
-  // Send customer back to the Orchid whiteboard page
-  res.redirect(RETURN_URL);
+  // Force top-level redirect so it doesn't load inside an iframe
+  res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Redirecting</title></head><body>
+<script>window.top.location.href = ${JSON.stringify(RETURN_URL)};</script>
+<noscript><meta http-equiv="refresh" content="0;url=${RETURN_URL}"></noscript>
+</body></html>`);
 });
 
 function checkAuth(req, res, next) {
@@ -155,7 +158,6 @@ time { color: var(--muted); font-size: 12px; }
 .post:hover { background: #e0c070; }
 .admin { text-align: center; margin-top: 20px; font-size: 12px; }
 .admin a { color: #555; text-decoration: none; }
-.admin a:hover { color: #888; }
 @media (max-width: 700px) {
   .grid { grid-template-columns: 1fr; }
 }
@@ -170,9 +172,9 @@ time { color: var(--muted); font-size: 12px; }
     ${items}
   </div>
   <div class="actions">
-    <a class="post" href="/post">Post</a>
+    <a class="post" href="/post" target="_top">Post</a>
   </div>
-  <div class="admin"><a href="/admin">Admin</a></div>
+  <div class="admin"><a href="/admin" target="_top">Admin</a></div>
 </div>
 </body></html>`;
 }
