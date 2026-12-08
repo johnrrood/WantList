@@ -10,6 +10,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'requests.json');
 const RETURN_URL = 'https://madisonvillegunco.com/whiteboard';
+const STORE_EMAIL = 'john@madisonvillegunco.com';
 
 if (process.env.SENDGRID_API_KEY) sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
@@ -28,6 +29,20 @@ function loadRequests() {
 }
 function saveRequests(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+}
+
+function mailtoLink(r) {
+  const specs = [r.make, r.model, r.caliber].filter(Boolean).join(' ');
+  const item = specs || r.message.slice(0, 60);
+  let subject, body;
+  if (r.type === 'sell') {
+    subject = `Interested in: ${item}`;
+    body = `Hi,\n\nI'm interested in the item listed on the board:\n\n${r.message}\n${specs ? '\n' + specs : ''}\n\nPlease let me know more.\n\nThanks`;
+  } else {
+    subject = `I may have: ${item}`;
+    body = `Hi,\n\nI may have what someone is looking for on the board:\n\n${r.message}\n${specs ? '\n' + specs : ''}\n\nLet me know if you'd like details.\n\nThanks`;
+  }
+  return `mailto:${STORE_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 app.use(express.urlencoded({ extended: true }));
@@ -71,9 +86,9 @@ app.post('/submit', async (req, res) => {
   if (process.env.SENDGRID_API_KEY) {
     try {
       await sgMail.send({
-        to: process.env.EMAIL_TO || 'john@madisonvillegunco.com',
-        from: { email: process.env.EMAIL_FROM || 'john@madisonvillegunco.com', name: process.env.EMAIL_FROM_NAME || 'Madisonville Gun Company & Rood Range' },
-        replyTo: process.env.EMAIL_FROM || 'john@madisonvillegunco.com',
+        to: process.env.EMAIL_TO || STORE_EMAIL,
+        from: { email: process.env.EMAIL_FROM || STORE_EMAIL, name: process.env.EMAIL_FROM_NAME || 'Madisonville Gun Company & Rood Range' },
+        replyTo: process.env.EMAIL_FROM || STORE_EMAIL,
         subject: `New ${type.toUpperCase()} – ${name || customer_number}`,
         text: `Type: ${type}\nName: ${name}\nMake: ${make}\nModel: ${model}\nCaliber: ${caliber}\nPhone: ${phone}\nCustomer: ${customer_number}\n\n${message}`,
         html: `<h2>New ${type.toUpperCase()}</h2><p><b>Name:</b> ${name || '(none)'}<br><b>Customer:</b> ${customer_number}<br><b>Make/Model:</b> ${make} ${model}<br><b>Caliber:</b> ${caliber}<br><b>Phone:</b> ${phone}</p><blockquote>${message.replace(/\n/g,'<br>')}</blockquote>`
@@ -81,7 +96,6 @@ app.post('/submit', async (req, res) => {
     } catch (e) { console.error(e); }
   }
 
-  // Only the final return after submit breaks out to the Orchid page
   res.send(`<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>window.top.location.href=${JSON.stringify(RETURN_URL)};</script></body></html>`);
 });
 
@@ -122,7 +136,14 @@ function renderBoard(requests) {
     const specs = [r.make, r.model, r.caliber].filter(Boolean).join(' · ');
     const nameLine = r.name ? `<div class="name">${r.name.replace(/</g,'<')}</div>` : '';
     const specLine = specs ? `<div class="specs">${specs.replace(/</g,'<')}</div>` : '';
-    return `<article class="item ${r.type||'buy'}"><div class="meta">${badge}<time>${stamp}</time></div>${nameLine}${specLine}<div class="msg">${r.message.replace(/</g,'<').replace(/\n/g,'<br>')}</div></article>`;
+    const btnLabel = r.type === 'sell' ? 'I’m Interested' : 'I May Have One';
+    const mail = mailtoLink(r);
+    return `<article class="item ${r.type||'buy'}">
+      <div class="meta">${badge}<time>${stamp}</time></div>
+      ${nameLine}${specLine}
+      <div class="msg">${r.message.replace(/</g,'<').replace(/\n/g,'<br>')}</div>
+      <a class="email-btn" href="${mail}" target="_blank">${btnLabel}</a>
+    </article>`;
   }).join('') || '<p class="empty">Nothing posted yet.</p>';
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board</title>
@@ -130,12 +151,14 @@ function renderBoard(requests) {
 :root{--gold:#d7b15b;--bg:#111;--card:#1a1a1a;--text:#eee;--muted:#888}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:24px 16px}
 .wrap{max-width:960px;margin:0 auto}header{text-align:center;margin-bottom:28px}h1{font-size:26px;font-weight:600;margin:0 0 6px}.sub{color:var(--muted);font-size:15px;margin:0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{background:var(--card);border:1px solid #2a2a2a;border-radius:8px;padding:14px 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{background:var(--card);border:1px solid #2a2a2a;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column}
 .item.buy{border-left:3px solid #4a9eff}.item.sell{border-left:3px solid var(--gold)}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .badge{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:4px}
 .badge.buy{background:#1a2f4a;color:#7eb6ff}.badge.sell{background:#3a2e14;color:var(--gold)}
-time{color:var(--muted);font-size:12px}.name{color:var(--gold);font-size:14px;margin-bottom:2px}.specs{color:#aaa;font-size:13px;margin-bottom:6px}.msg{font-size:15px;line-height:1.45}
+time{color:var(--muted);font-size:12px}.name{color:var(--gold);font-size:14px;margin-bottom:2px}.specs{color:#aaa;font-size:13px;margin-bottom:6px}.msg{font-size:15px;line-height:1.45;flex:1}
+.email-btn{display:inline-block;margin-top:12px;align-self:flex-start;background:transparent;color:var(--gold);border:1px solid var(--gold);font-size:13px;font-weight:600;padding:6px 12px;border-radius:5px;text-decoration:none}
+.email-btn:hover{background:var(--gold);color:#111}
 .empty{text-align:center;color:var(--muted);padding:40px 0;grid-column:1/-1}.actions{text-align:center;margin-top:32px}
 .post{display:inline-block;background:var(--gold);color:#111;font-weight:600;padding:12px 28px;border-radius:6px;text-decoration:none}
 .admin{text-align:center;margin-top:20px;font-size:12px}.admin a{color:#555;text-decoration:none}
