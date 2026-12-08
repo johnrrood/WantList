@@ -8,53 +8,29 @@ a.back{color:#d7b15b;text-decoration:none;font-size:14px}
 label{display:block;margin:16px 0 6px;font-size:13px;color:#aaa;text-transform:uppercase;letter-spacing:.5px}
 input[type=text],textarea{width:100%;padding:10px;font-size:16px;border-radius:6px;border:1px solid #333;background:#1a1a1a;color:#eee;box-sizing:border-box}
 textarea{min-height:90px}
-.row{display:flex;gap:10px}
-.row > div{flex:1}
-.types{display:flex;gap:20px;margin:6px 0}
-.types label{margin:0;color:#eee;text-transform:none;letter-spacing:0;font-size:15px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.types{display:flex;gap:20px;margin:6px 0}.types label{margin:0;color:#eee;text-transform:none;letter-spacing:0;font-size:15px}
 button{background:#d7b15b;color:#111;border:0;padding:12px 24px;font-weight:600;border-radius:6px;cursor:pointer;margin-top:14px;font-size:15px}
 </style></head>
 <body>
-<p><a class="back" href="https://madisonvillegunco.com/whiteboard" target="_top">← Board</a></p>
+<p><a class="back" href="/">← Board</a></p>
 <h1>Post</h1>
-<form action="/submit" method="POST" target="_top">
-  <input type="hidden" name="customer_number" id="c">
-
-  <label>Name <span style="text-transform:none;color:#666">(optional)</span></label>
-  <input type="text" name="name" placeholder="First name">
-
-  <label>Type</label>
-  <div class="types">
-    <label><input type="radio" name="type" value="buy" checked> Wanted</label>
-    <label><input type="radio" name="type" value="sell"> For Sale</label>
-  </div>
-
-  <div class="row">
-    <div>
-      <label>Make</label>
-      <input type="text" name="make" placeholder="Remington">
-    </div>
-    <div>
-      <label>Model</label>
-      <input type="text" name="model" placeholder="810">
-    </div>
-  </div>
-
-  <div class="row">
-    <div>
-      <label>Caliber</label>
-      <input type="text" name="caliber" placeholder="12ga">
-    </div>
-    <div>
-      <label>Phone <span style="text-transform:none;color:#666">(optional)</span></label>
-      <input type="text" name="phone" placeholder="270-555-1234">
-    </div>
-  </div>
-
-  <label>Details</label>
-  <textarea name="message" required placeholder="What are you looking for or offering?"></textarea>
-
-  <button>Submit</button>
+<form action="/submit" method="POST">
+<input type="hidden" name="customer_number" id="c">
+<label>Name <span style="text-transform:none;color:#666">(optional)</span></label>
+<input type="text" name="name" placeholder="First name">
+<label>Type</label>
+<div class="types">
+<label><input type="radio" name="type" value="buy" checked> Wanted</label>
+<label><input type="radio" name="type" value="sell"> For Sale</label>
+</div>
+<div class="row"><div><label>Make</label><input type="text" name="make" placeholder="Remington"></div>
+<div><label>Model</label><input type="text" name="model" placeholder="810"></div></div>
+<div class="row"><div><label>Caliber</label><input type="text" name="caliber" placeholder="12ga"></div>
+<div><label>Phone <span style="text-transform:none;color:#666">(optional)</span></label><input type="text" name="phone" placeholder="270-555-1234"></div></div>
+<label>Details</label>
+<textarea name="message" required placeholder="What are you looking for or offering?"></textarea>
+<button>Submit</button>
 </form>
 <script>document.getElementById('c').value=new URLSearchParams(location.search).get('customer')||'';</script>
 </body></html>
